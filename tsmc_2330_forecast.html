@@ -1,0 +1,1031 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>台積電 (2330.TW) 未來 30–180 天股價預測走勢</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;600;700&display=swap');
+    body {
+      font-family: 'Inter', 'Noto Sans TC', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #0b1120;
+      color: #e2e8f0;
+    }
+    .glass-card {
+      background: rgba(15, 23, 42, 0.85);
+      border: 1px solid rgba(148, 163, 184, 0.16);
+      backdrop-filter: blur(8px);
+    }
+    input[type="range"] {
+      accent-color: #38bdf8;
+    }
+    .tab-active {
+      background-color: #0ea5e9;
+      color: #0f172a;
+      font-weight: 600;
+    }
+    .tab-inactive {
+      background-color: rgba(30, 41, 59, 0.8);
+      color: #94a3b8;
+    }
+    .tab-inactive:hover {
+      background-color: rgba(51, 65, 85, 0.9);
+      color: #e2e8f0;
+    }
+    pre code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+  </style>
+</head>
+<body class="min-h-screen antialiased selection:bg-sky-500/30">
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+    <!-- Top Header -->
+    <header class="glass-card rounded-2xl p-5 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+      <div class="space-y-1">
+        <div class="flex flex-wrap items-center gap-2.5">
+          <span class="px-2.5 py-0.5 text-xs font-semibold rounded-full bg-sky-500/20 text-sky-300 border border-sky-400/30">TPE: 2330</span>
+          <h1 class="text-xl sm:text-2xl font-bold tracking-tight text-white">台積電 (2330.TW) 未來 30–180 天走勢預測模型</h1>
+        </div>
+        <p class="text-xs sm:text-sm text-slate-400">
+          基於 2026 年真實歷史收盤資料（Google Finance，截至 2026/12/24）建構蒙地卡羅、阻尼指數平滑與均值回歸量化模擬
+        </p>
+      </div>
+      <div class="flex flex-wrap items-center gap-4 border-t lg:border-t-0 border-slate-800 pt-3 lg:pt-0">
+        <div>
+          <div class="text-xs text-slate-400">最新收盤價 (2026/12/24)</div>
+          <div class="flex items-baseline gap-2">
+            <span class="text-2xl sm:text-3xl font-bold text-white">NT$2,120</span>
+            <span class="text-sm font-semibold text-rose-400">▲ +55 (+2.66%)</span>
+          </div>
+        </div>
+        <div class="h-10 w-px bg-slate-800 hidden sm:block"></div>
+        <div class="text-xs text-slate-400 space-y-0.5">
+          <div>2026 全年累計：<span class="text-rose-400 font-semibold">+33.75%</span></div>
+          <div>52 週區間：<span class="text-slate-200 font-medium">NT$1,485 – 2,705</span></div>
+        </div>
+      </div>
+    </header>
+
+    <!-- Navigation Tabs -->
+    <div class="flex flex-wrap items-center justify-between gap-3">
+      <div class="inline-flex rounded-xl p-1 bg-slate-900/90 border border-slate-800 gap-1" role="tablist">
+        <button id="tab-chart" type="button" class="tab-active px-4 py-2 rounded-lg text-sm transition">互動走勢預測</button>
+        <button id="tab-table" type="button" class="tab-inactive px-4 py-2 rounded-lg text-sm transition">預測里程碑數據</button>
+        <button id="tab-code" type="button" class="tab-inactive px-4 py-2 rounded-lg text-sm transition">GitHub Python 程式碼</button>
+      </div>
+      <div class="flex items-center gap-2">
+        <button id="btn-resim" type="button" class="px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium bg-slate-800 hover:bg-slate-700 text-sky-300 border border-slate-700 transition">
+          重新模擬路徑
+        </button>
+        <button id="btn-export-csv" type="button" class="px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium bg-emerald-600/20 hover:bg-emerald-600/30 text-emerald-300 border border-emerald-500/30 transition">
+          匯出預測 CSV
+        </button>
+      </div>
+    </div>
+
+    <!-- KPI Cards -->
+    <section class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+      <div class="glass-card rounded-xl p-4">
+        <div class="text-xs text-slate-400 mb-1" id="kpi-median-label">第 90 天預測中位價 (P50)</div>
+        <div class="text-xl sm:text-2xl font-bold text-sky-300" id="kpi-median-val">--</div>
+        <div class="text-xs mt-1 font-medium" id="kpi-median-chg">--</div>
+      </div>
+      <div class="glass-card rounded-xl p-4">
+        <div class="text-xs text-slate-400 mb-1" id="kpi-p90-label">樂觀區間上緣 (P90)</div>
+        <div class="text-xl sm:text-2xl font-bold text-rose-400" id="kpi-p90-val">--</div>
+        <div class="text-xs mt-1 font-medium text-rose-300/80" id="kpi-p90-chg">--</div>
+      </div>
+      <div class="glass-card rounded-xl p-4">
+        <div class="text-xs text-slate-400 mb-1" id="kpi-p10-label">悲觀區間下緣 (P10)</div>
+        <div class="text-xl sm:text-2xl font-bold text-emerald-400" id="kpi-p10-val">--</div>
+        <div class="text-xs mt-1 font-medium text-emerald-300/80" id="kpi-p10-chg">--</div>
+      </div>
+      <div class="glass-card rounded-xl p-4">
+        <div class="text-xs text-slate-400 mb-1">年化波動率 / 上漲機率</div>
+        <div class="text-xl sm:text-2xl font-bold text-amber-300" id="kpi-vol-val">--</div>
+        <div class="text-xs mt-1 text-slate-300" id="kpi-prob-up">--</div>
+      </div>
+    </section>
+
+    <!-- View 1: Chart & Controls -->
+    <main id="view-chart" class="space-y-5">
+      <!-- Controls Panel -->
+      <div class="glass-card rounded-2xl p-5 grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <!-- Horizon -->
+        <div class="lg:col-span-5 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <label for="slider-horizon" class="text-xs font-semibold uppercase tracking-wider text-slate-300">預測天數 (日曆天)</label>
+            <span class="text-sm font-bold text-sky-300" id="label-horizon">90 天</span>
+          </div>
+          <input id="slider-horizon" type="range" min="30" max="180" step="5" value="90" class="w-full cursor-pointer" />
+          <div class="flex flex-wrap gap-1.5">
+            <button type="button" data-horizon="30" class="horizon-btn px-2.5 py-1 rounded-md text-xs font-medium bg-slate-800 text-slate-300 hover:bg-slate-700">30 天</button>
+            <button type="button" data-horizon="60" class="horizon-btn px-2.5 py-1 rounded-md text-xs font-medium bg-slate-800 text-slate-300 hover:bg-slate-700">60 天</button>
+            <button type="button" data-horizon="90" class="horizon-btn px-2.5 py-1 rounded-md text-xs font-medium bg-sky-500 text-slate-950 font-semibold">90 天</button>
+            <button type="button" data-horizon="120" class="horizon-btn px-2.5 py-1 rounded-md text-xs font-medium bg-slate-800 text-slate-300 hover:bg-slate-700">120 天</button>
+            <button type="button" data-horizon="180" class="horizon-btn px-2.5 py-1 rounded-md text-xs font-medium bg-slate-800 text-slate-300 hover:bg-slate-700">180 天</button>
+          </div>
+        </div>
+
+        <!-- Model & Lookback -->
+        <div class="lg:col-span-4 space-y-3">
+          <div>
+            <label for="select-model" class="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-1.5">預測模型選擇</label>
+            <select id="select-model" class="w-full rounded-lg bg-slate-900 border border-slate-700 px-3 py-2 text-sm text-white focus:outline-none focus:border-sky-400">
+              <option value="ensemble">三模型綜合平均 (Ensemble)</option>
+              <option value="gbm">蒙地卡羅模擬 (Monte Carlo GBM)</option>
+              <option value="holt">Holt 阻尼指數平滑 (Damped Trend)</option>
+              <option value="meanrev">對數趨勢 + 均值回歸 (Mean Reversion)</option>
+            </select>
+          </div>
+          <div>
+            <label for="select-lookback" class="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-1.5">歷史訓練視窗</label>
+            <select id="select-lookback" class="w-full rounded-lg bg-slate-900 border border-slate-700 px-3 py-2 text-sm text-white focus:outline-none focus:border-sky-400">
+              <option value="all">2026 全年真實資料 (148 筆)</option>
+              <option value="h2">2026 下半年 (近 6 個月)</option>
+              <option value="q4">2026 第四季 (近 3 個月回檔期)</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Drift & Volatility Sliders -->
+        <div class="lg:col-span-3 space-y-3">
+          <div>
+            <div class="flex items-center justify-between text-xs mb-1">
+              <label for="slider-drift" class="text-slate-300 font-medium">情境預期年報酬微調</label>
+              <span id="label-drift" class="text-sky-300 font-semibold">0% (歷史基準)</span>
+            </div>
+            <input id="slider-drift" type="range" min="-15" max="15" step="1" value="0" class="w-full cursor-pointer" />
+          </div>
+          <div>
+            <div class="flex items-center justify-between text-xs mb-1">
+              <label for="slider-vol" class="text-slate-300 font-medium">波動率壓力係數</label>
+              <span id="label-vol" class="text-amber-300 font-semibold">1.0x</span>
+            </div>
+            <input id="slider-vol" type="range" min="0.5" max="1.5" step="0.1" value="1.0" class="w-full cursor-pointer" />
+          </div>
+        </div>
+      </div>
+
+      <!-- Main Chart Card -->
+      <div class="glass-card rounded-2xl p-5 space-y-3">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+          <div>
+            <h2 class="text-base sm:text-lg font-semibold text-white" id="chart-title">2330.TW 歷史走勢與未來 90 天預測區間</h2>
+            <p class="text-xs text-slate-400" id="chart-subtitle">實線為 2026 真實收盤價，虛線為預測中位數，淺藍帶為 P10–P90 (80% 信賴區間)</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-3 text-xs text-slate-300">
+            <span class="inline-flex items-center gap-1.5"><span class="w-3 h-0.5 bg-white inline-block"></span>歷史收盤</span>
+            <span class="inline-flex items-center gap-1.5"><span class="w-3 h-0.5 bg-sky-400 inline-block border-t border-dashed border-sky-400"></span>預測中位 (P50)</span>
+            <span class="inline-flex items-center gap-1.5"><span class="w-3 h-2.5 bg-sky-500/20 border border-sky-400/40 rounded-sm inline-block"></span>P10–P90 區間</span>
+          </div>
+        </div>
+        <div class="relative h-80 sm:h-96 w-full">
+          <canvas id="forecastChart"></canvas>
+        </div>
+      </div>
+
+      <!-- Bottom Grid: Milestones + Verified Fundamentals -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <div class="lg:col-span-8 glass-card rounded-2xl p-5 space-y-3">
+          <h3 class="text-sm font-semibold text-white">關鍵天數預測摘要（30 / 60 / 90 / 120 / 180 天）</h3>
+          <div id="milestone-cards" class="grid grid-cols-2 sm:grid-cols-5 gap-2.5"></div>
+        </div>
+        <div class="lg:col-span-4 glass-card rounded-2xl p-5 space-y-3">
+          <h3 class="text-sm font-semibold text-white">台積電 (2330) 基本面基準數據</h3>
+          <dl class="grid grid-cols-2 gap-y-2.5 gap-x-3 text-xs">
+            <div>
+              <dt class="text-slate-400">本益比 (P/E)</dt>
+              <dd class="text-sm font-semibold text-white">21.58 倍</dd>
+            </div>
+            <div>
+              <dt class="text-slate-400">每股盈餘 (EPS)</dt>
+              <dd class="text-sm font-semibold text-white">NT$98.25</dd>
+            </div>
+            <div>
+              <dt class="text-slate-400">預估現金殖利率</dt>
+              <dd class="text-sm font-semibold text-white">1.37%</dd>
+            </div>
+            <div>
+              <dt class="text-slate-400">2026 波段收盤高</dt>
+              <dd class="text-sm font-semibold text-white">NT$2,585 (10/07)</dd>
+            </div>
+            <div>
+              <dt class="text-slate-400">2026 年初收盤</dt>
+              <dd class="text-sm font-semibold text-white">NT$1,585 (01/02)</dd>
+            </div>
+            <div>
+              <dt class="text-slate-400">最新成交量</dt>
+              <dd class="text-sm font-semibold text-white">14,491 張</dd>
+            </div>
+          </dl>
+        </div>
+      </div>
+    </main>
+
+    <!-- View 2: Milestone Table -->
+    <section id="view-table" class="hidden glass-card rounded-2xl p-5 space-y-4">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+        <div>
+          <h2 class="text-lg font-semibold text-white">未來 30–180 天預測價格明細表</h2>
+          <p class="text-xs text-slate-400">依目前所選模型與參數每 15 個日曆天節點試算（基準價 NT$2,120，起始日 2026-12-24）</p>
+        </div>
+      </div>
+      <div class="overflow-x-auto">
+        <table class="w-full text-sm text-left border-collapse">
+          <thead>
+            <tr class="border-b border-slate-700 text-xs uppercase text-slate-400">
+              <th class="py-3 px-3">預測天數</th>
+              <th class="py-3 px-3">對應日期</th>
+              <th class="py-3 px-3 text-right">悲觀下緣 (P10)</th>
+              <th class="py-3 px-3 text-right">預測中位 (P50)</th>
+              <th class="py-3 px-3 text-right">樂觀上緣 (P90)</th>
+              <th class="py-3 px-3 text-right">中位預期報酬</th>
+            </tr>
+          </thead>
+          <tbody id="forecast-table-body" class="divide-y divide-slate-800/80 text-slate-200"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- View 3: GitHub Python Code -->
+    <section id="view-code" class="hidden glass-card rounded-2xl p-5 space-y-4">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div>
+          <h2 class="text-lg font-semibold text-white">可直接上傳 GitHub 的 Python 預測腳本</h2>
+          <p class="text-xs text-slate-400">安裝 <code class="text-sky-300">pip install yfinance pandas numpy matplotlib</code> 即可在本機 Mac 或 GitHub Actions 自動抓取最新 2330.TW 股價並產出 30–180 天預測圖表與 CSV</p>
+        </div>
+        <button id="btn-copy-code" type="button" class="px-4 py-2 rounded-lg text-xs font-semibold bg-sky-500 hover:bg-sky-400 text-slate-950 transition self-start sm:self-auto">
+          複製 Python 程式碼
+        </button>
+      </div>
+      <div class="rounded-xl bg-slate-950 border border-slate-800 p-4 overflow-x-auto max-h-[540px]">
+        <pre class="text-xs leading-relaxed text-slate-200"><code id="python-code-block"></code></pre>
+      </div>
+    </section>
+
+    <!-- Disclaimer Footer -->
+    <footer class="text-xs text-slate-500 border-t border-slate-800/80 pt-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+      <p>⚠️ 免責聲明：本工具之 30–180 天走勢僅為基於歷史股價統計特性（漂移率、波動率與趨勢回歸）之量化模擬展示，不構成任何投資建議或未來報酬保證，投資前請審慎評估風險。</p>
+      <p class="shrink-0">資料來源：Google Finance (TPE:2330)</p>
+    </footer>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed bottom-5 right-5 px-4 py-2.5 rounded-xl bg-sky-500 text-slate-950 text-sm font-semibold shadow-xl opacity-0 pointer-events-none transition-opacity duration-200"></div>
+
+  <script>
+    // =========================================================================
+    // 1. Grounded 2026 Historical Closing Prices for TSMC (TPE: 2330 / 2330.TW)
+    // Source: Google Finance (2026-01-02 to 2026-12-24, 148 verified trading days)
+    // =========================================================================
+    const HISTORICAL_DATA = [
+      ["2026-01-02",1585],["2026-01-06",1705],["2026-01-09",1680],["2026-01-13",1710],["2026-01-16",1740],
+      ["2026-01-20",1775],["2026-01-22",1760],["2026-01-27",1780],["2026-01-29",1805],["2026-02-03",1800],
+      ["2026-02-05",1765],["2026-02-09",1815],["2026-02-23",1900],["2026-02-25",2015],["2026-03-03",1935],
+      ["2026-03-05",1900],["2026-03-09",1810],["2026-03-12",1885],["2026-03-16",1845],["2026-03-19",1850],
+      ["2026-03-23",1810],["2026-03-25",1845],["2026-03-30",1780],["2026-04-01",1855],["2026-04-08",1950],
+      ["2026-04-10",2000],["2026-04-15",2080],["2026-04-17",2030],["2026-04-21",2050],["2026-04-24",2185],
+      ["2026-04-28",2215],["2026-05-04",2275],["2026-05-06",2250],["2026-05-08",2290],["2026-05-13",2220],
+      ["2026-05-15",2265],["2026-05-20",2185],["2026-05-22",2255],["2026-05-26",2270],["2026-05-29",2355],
+      ["2026-06-02",2380],["2026-06-05",2365],["2026-06-09",2305],["2026-06-11",2250],["2026-06-16",2400],
+      ["2026-06-18",2410],["2026-06-24",2390],["2026-06-26",2340],["2026-06-30",2410],["2026-07-01",2505],
+      ["2026-07-02",2465],["2026-07-03",2445],["2026-07-07",2440],["2026-07-08",2465],["2026-07-09",2415],
+      ["2026-07-13",2440],["2026-07-15",2440],["2026-07-16",2470],["2026-07-17",2290],["2026-07-20",2320],
+      ["2026-07-22",2400],["2026-07-23",2405],["2026-07-24",2350],["2026-07-27",2350],["2026-07-28",2280],
+      ["2026-07-30",2205],["2026-07-31",2425],["2026-08-03",2370],["2026-08-04",2320],["2026-08-06",2365],
+      ["2026-08-07",2370],["2026-08-10",2380],["2026-08-11",2395],["2026-08-13",2435],["2026-08-14",2395],
+      ["2026-08-17",2400],["2026-08-18",2380],["2026-08-20",2375],["2026-08-21",2410],["2026-08-24",2375],
+      ["2026-08-25",2400],["2026-08-26",2415],["2026-08-28",2420],["2026-08-31",2405],["2026-09-01",2440],
+      ["2026-09-02",2385],["2026-09-04",2410],["2026-09-07",2460],["2026-09-08",2470],["2026-09-09",2465],
+      ["2026-09-11",2410],["2026-09-14",2380],["2026-09-15",2385],["2026-09-16",2380],["2026-09-17",2425],
+      ["2026-09-21",2480],["2026-09-22",2460],["2026-09-23",2500],["2026-09-24",2475],["2026-09-30",2480],
+      ["2026-10-01",2510],["2026-10-02",2500],["2026-10-05",2575],["2026-10-07",2585],["2026-10-08",2550],
+      ["2026-10-12",2540],["2026-10-13",2490],["2026-10-14",2490],["2026-10-16",2420],["2026-10-19",2420],
+      ["2026-10-20",2405],["2026-10-21",2420],["2026-10-27",2400],["2026-10-28",2425],["2026-10-29",2415],
+      ["2026-10-30",2370],["2026-11-03",2295],["2026-11-04",2260],["2026-11-05",2240],["2026-11-06",2135],
+      ["2026-11-09",2235],["2026-11-11",2395],["2026-11-12",2340],["2026-11-13",2350],["2026-11-16",2215],
+      ["2026-11-18",2175],["2026-11-19",2100],["2026-11-20",2000],["2026-11-23",2030],["2026-11-25",2150],
+      ["2026-11-26",2145],["2026-11-27",2180],["2026-11-30",2280],["2026-12-01",2280],["2026-12-02",2310],
+      ["2026-12-03",2315],["2026-12-04",2260],["2026-12-07",2140],["2026-12-08",2130],["2026-12-10",2110],
+      ["2026-12-11",2010],["2026-12-14",2050],["2026-12-15",2000],["2026-12-17",2090],["2026-12-18",2125],
+      ["2026-12-21",2195],["2026-12-22",2145],["2026-12-24",2120]
+    ];
+
+    const PYTHON_SCRIPT_TEXT = `"""
+台積電 (2330.TW) 未來 30–180 天股價走勢預測腳本
+可直接上傳 GitHub 或於本機 Mac / Windows 執行
+安裝套件：pip install yfinance pandas numpy matplotlib
+"""
+import argparse
+import numpy as np
+import pandas as pd
+import yfinance as yf
+import matplotlib.pyplot as plt
+from datetime import timedelta
+
+def fetch_tsmc_data(ticker="2330.TW", period="1y"):
+    df = yf.download(ticker, period=period, auto_adjust=True, progress=False)
+    if df.empty:
+        raise RuntimeError(f"無法下載 {ticker} 歷史資料，請確認網路連線。")
+    close = df["Close"].squeeze().dropna()
+    return close
+
+def run_monte_carlo_gbm(prices, horizon_days=180, n_sims=2000, seed=42):
+    rng = np.random.default_rng(seed)
+    log_ret = np.log(prices / prices.shift(1)).dropna()
+    mu_daily = log_ret.mean()
+    sigma_daily = log_ret.std()
+
+    # 換算交易日（30-180 日曆天約對應 21-126 交易日）
+    n_steps = max(1, int(round(horizon_days * 252 / 365)))
+    last_price = float(prices.iloc[-1])
+
+    drift = mu_daily - 0.5 * (sigma_daily ** 2)
+    shocks = rng.normal(0, 1, size=(n_steps, n_sims))
+    paths = np.zeros((n_steps + 1, n_sims))
+    paths[0] = last_price
+    for t in range(1, n_steps + 1):
+        paths[t] = paths[t - 1] * np.exp(drift + sigma_daily * shocks[t - 1])
+
+    future_dates = pd.bdate_range(prices.index[-1] + timedelta(days=1), periods=n_steps)
+    result = pd.DataFrame({
+        "Date": future_dates,
+        "P10": np.percentile(paths[1:], 10, axis=1),
+        "P25": np.percentile(paths[1:], 25, axis=1),
+        "P50": np.percentile(paths[1:], 50, axis=1),
+        "P75": np.percentile(paths[1:], 75, axis=1),
+        "P90": np.percentile(paths[1:], 90, axis=1),
+    })
+    return result, float(sigma_daily * np.sqrt(252)), float((paths[-1] > last_price).mean())
+
+def main():
+    parser = argparse.ArgumentParser(description="台積電 2330.TW 未來 30-180 天走勢預測")
+    parser.add_argument("--days", type=int, default=180, help="預測天數 (30-180)")
+    parser.add_argument("--period", type=str, default="1y", help="歷史視窗 (6mo, 1y, 2y)")
+    parser.add_argument("--sims", type=int, default=2000, help="蒙地卡羅模擬次數")
+    args = parser.parse_args()
+
+    prices = fetch_tsmc_data("2330.TW", period=args.period)
+    forecast_df, ann_vol, prob_up = run_monte_carlo_gbm(prices, args.days, args.sims)
+
+    forecast_df.to_csv("tsmc_2330_forecast.csv", index=False, encoding="utf-8-sig")
+    print(f"最新收盤價: NT\${prices.iloc[-1]:,.1f} | 年化波動率: {ann_vol:.1%} | 期末上漲機率: {prob_up:.1%}")
+    print(forecast_df.iloc[[min(20, len(forecast_df)-1), min(41, len(forecast_df)-1), min(62, len(forecast_df)-1), -1]].to_string(index=False))
+
+    plt.figure(figsize=(12, 6))
+    plt.plot(prices.index, prices.values, label="2330.TW Historical Close", color="#1e293b", lw=2)
+    plt.plot(forecast_df["Date"], forecast_df["P50"], label="Forecast Median (P50)", color="#0284c7", ls="--", lw=2)
+    plt.fill_between(forecast_df["Date"], forecast_df["P10"], forecast_df["P90"], color="#38bdf8", alpha=0.2, label="P10-P90 (80% Band)")
+    plt.title(f"TSMC (2330.TW) {args.days}-Day Monte Carlo Price Forecast")
+    plt.ylabel("Price (TWD)")
+    plt.grid(alpha=0.25)
+    plt.legend()
+    plt.tight_layout()
+    plt.savefig("tsmc_2330_forecast.png", dpi=150)
+    print("已儲存 tsmc_2330_forecast.png 與 tsmc_2330_forecast.csv")
+
+if __name__ == "__main__":
+    main()
+`;
+
+    // =========================================================================
+    // 2. App State & PRNG
+    // =========================================================================
+    const state = {
+      horizon: 90,
+      model: 'ensemble',
+      lookback: 'all',
+      driftAdjPct: 0,
+      volMult: 1.0,
+      seed: 20261226,
+      activeTab: 'chart',
+      lastForecast: null
+    };
+
+    let chartInstance = null;
+
+    function mulberry32(a) {
+      return function() {
+        let t = a += 0x6D2B79F5;
+        t = Math.imul(t ^ (t >>> 15), t | 1);
+        t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+      };
+    }
+
+    function randNormal(rng) {
+      let u = 0, v = 0;
+      while (u === 0) u = rng();
+      while (v === 0) v = rng();
+      return Math.sqrt(-2.0 * Math.log(u)) * Math.cos(2.0 * Math.PI * v);
+    }
+
+    function percentile(arr, p) {
+      const sorted = arr.slice().sort((a, b) => a - b);
+      const idx = (p / 100) * (sorted.length - 1);
+      const lo = Math.floor(idx);
+      const hi = Math.ceil(idx);
+      if (lo === hi) return sorted[lo];
+      return sorted[lo] + (sorted[hi] - sorted[lo]) * (idx - lo);
+    }
+
+    function addDays(isoDate, days) {
+      const d = new Date(isoDate + 'T00:00:00Z');
+      d.setUTCDate(d.getUTCDate() + days);
+      return d.toISOString().slice(0, 10);
+    }
+
+    function daysBetween(d1, d2) {
+      const t1 = new Date(d1 + 'T00:00:00Z').getTime();
+      const t2 = new Date(d2 + 'T00:00:00Z').getTime();
+      return Math.max(1, (t2 - t1) / 86400000);
+    }
+
+    // =========================================================================
+    // 3. Quantitative Forecasting Engine
+    // =========================================================================
+    function getLookbackSeries() {
+      if (state.lookback === 'h2') {
+        return HISTORICAL_DATA.filter(d => d[0] >= '2026-07-01');
+      }
+      if (state.lookback === 'q4') {
+        return HISTORICAL_DATA.filter(d => d[0] >= '2026-10-01');
+      }
+      return HISTORICAL_DATA;
+    }
+
+    function computeStats(series) {
+      let sumMuWeighted = 0;
+      let sumDt = 0;
+      const stepVarTerms = [];
+
+      for (let i = 1; i < series.length; i++) {
+        const dtDays = daysBetween(series[i - 1][0], series[i][0]);
+        const dtYears = dtDays / 365.0;
+        const lr = Math.log(series[i][1] / series[i - 1][1]);
+        sumMuWeighted += lr;
+        sumDt += dtYears;
+        stepVarTerms.push({ lr, dtYears });
+      }
+
+      const muAnnRaw = sumDt > 0 ? (sumMuWeighted / sumDt) : 0;
+      // Compute annualized variance from log returns normalized by sqrt(dt)
+      const normReturns = stepVarTerms.map(x => (x.lr - muAnnRaw * x.dtYears) / Math.sqrt(x.dtYears));
+      const meanNorm = normReturns.reduce((a, b) => a + b, 0) / Math.max(1, normReturns.length);
+      const varAnn = normReturns.reduce((acc, v) => acc + Math.pow(v - meanNorm, 2), 0) / Math.max(1, normReturns.length - 1);
+      const sigmaAnnRaw = Math.sqrt(Math.max(0.01, varAnn));
+
+      // Log-linear regression on series for mean reversion anchor
+      const t0 = new Date(series[0][0] + 'T00:00:00Z').getTime();
+      const xs = series.map(d => (new Date(d[0] + 'T00:00:00Z').getTime() - t0) / (86400000 * 365));
+      const ys = series.map(d => Math.log(d[1]));
+      const xMean = xs.reduce((a, b) => a + b, 0) / xs.length;
+      const yMean = ys.reduce((a, b) => a + b, 0) / ys.length;
+      let num = 0, den = 0;
+      for (let i = 0; i < xs.length; i++) {
+        num += (xs[i] - xMean) * (ys[i] - yMean);
+        den += Math.pow(xs[i] - xMean, 2);
+      }
+      const slope = den > 0 ? num / den : 0;
+      const intercept = yMean - slope * xMean;
+      const lastX = xs[xs.length - 1];
+
+      return {
+        muAnnRaw,
+        sigmaAnnRaw,
+        regSlope: slope,
+        regIntercept: intercept,
+        lastX,
+        lastDate: series[series.length - 1][0],
+        lastPrice: series[series.length - 1][1]
+      };
+    }
+
+    function runForecast(maxDays = 180) {
+      const series = getLookbackSeries();
+      const stats = computeStats(series);
+      const muAnn = stats.muAnnRaw + (state.driftAdjPct / 100);
+      const sigmaAnn = stats.sigmaAnnRaw * state.volMult;
+      const S0 = stats.lastPrice;
+      const lastDate = stats.lastDate;
+
+      // Step size: every 3 calendar days for crisp smooth curves (60 points for 180 days)
+      const stepDays = 3;
+      const numSteps = Math.round(maxDays / stepDays);
+      const dt = stepDays / 365.0;
+
+      // 1) Monte Carlo GBM (1000 paths)
+      const nSims = 1000;
+      const rng = mulberry32(state.seed);
+      const gbmPaths = Array.from({ length: nSims }, () => new Float64Array(numSteps + 1));
+      for (let s = 0; s < nSims; s++) {
+        gbmPaths[s][0] = S0;
+        for (let t = 1; t <= numSteps; t++) {
+          const z = randNormal(rng);
+          const growth = Math.exp((muAnn - 0.5 * sigmaAnn * sigmaAnn) * dt + sigmaAnn * Math.sqrt(dt) * z);
+          gbmPaths[s][t] = gbmPaths[s][t - 1] * growth;
+        }
+      }
+
+      // 2) Damped Holt Trend (on log prices with damping phi = 0.94 per 3-day step)
+      const alpha = 0.35;
+      const beta = 0.12;
+      const phi = 0.94;
+      let level = Math.log(series[0][1]);
+      let trend = 0;
+      for (let i = 1; i < series.length; i++) {
+        const dtStep = daysBetween(series[i - 1][0], series[i][0]) / stepDays;
+        const y = Math.log(series[i][1]);
+        const prevLevel = level;
+        level = alpha * y + (1 - alpha) * (level + trend * dtStep);
+        trend = beta * ((level - prevLevel) / Math.max(0.5, dtStep)) + (1 - beta) * trend;
+      }
+      const holtDriftStep = (state.driftAdjPct / 100) * dt;
+
+      // 3) Mean Reversion to Log-Linear Trend (half-life ~ 60 days => theta = ln(2)/(60/365) ~ 4.2)
+      const theta = 4.2;
+      const effectiveSlope = stats.regSlope + (state.driftAdjPct / 100);
+
+      const daysArr = [];
+      const datesArr = [];
+      const models = {
+        gbm: { p10: [], p25: [], p50: [], p75: [], p90: [], probUp: [] },
+        holt: { p10: [], p25: [], p50: [], p75: [], p90: [], probUp: [] },
+        meanrev: { p10: [], p25: [], p50: [], p75: [], p90: [], probUp: [] },
+        ensemble: { p10: [], p25: [], p50: [], p75: [], p90: [], probUp: [] }
+      };
+
+      let dampedSum = 0;
+      let phiPow = 1;
+
+      for (let t = 1; t <= numSteps; t++) {
+        const calDay = t * stepDays;
+        const tauYears = calDay / 365.0;
+        daysArr.push(calDay);
+        datesArr.push(addDays(lastDate, calDay));
+
+        // GBM percentiles
+        const col = new Array(nSims);
+        let upCount = 0;
+        for (let s = 0; s < nSims; s++) {
+          const val = gbmPaths[s][t];
+          col[s] = val;
+          if (val > S0) upCount++;
+        }
+        const g10 = percentile(col, 10);
+        const g25 = percentile(col, 25);
+        const g50 = percentile(col, 50);
+        const g75 = percentile(col, 75);
+        const g90 = percentile(col, 90);
+        const gUp = upCount / nSims;
+
+        models.gbm.p10.push(g10);
+        models.gbm.p25.push(g25);
+        models.gbm.p50.push(g50);
+        models.gbm.p75.push(g75);
+        models.gbm.p90.push(g90);
+        models.gbm.probUp.push(gUp);
+
+        // Holt Damped
+        phiPow *= phi;
+        dampedSum += phiPow;
+        const logHolt = Math.log(S0) + dampedSum * trend + t * holtDriftStep;
+        const sdTau = sigmaAnn * Math.sqrt(tauYears);
+        const h50 = Math.exp(logHolt);
+        const h10 = Math.exp(logHolt - 1.2816 * sdTau);
+        const h25 = Math.exp(logHolt - 0.6745 * sdTau);
+        const h75 = Math.exp(logHolt + 0.6745 * sdTau);
+        const h90 = Math.exp(logHolt + 1.2816 * sdTau);
+        const hUp = normalCdf((logHolt - Math.log(S0)) / Math.max(1e-6, sdTau));
+
+        models.holt.p10.push(h10);
+        models.holt.p25.push(h25);
+        models.holt.p50.push(h50);
+        models.holt.p75.push(h75);
+        models.holt.p90.push(h90);
+        models.holt.probUp.push(hUp);
+
+        // Mean Reversion toward trend
+        const targetLog = stats.regIntercept + effectiveSlope * (stats.lastX + tauYears);
+        const decay = Math.exp(-theta * tauYears);
+        const logMR = targetLog + (Math.log(S0) - (stats.regIntercept + stats.regSlope * stats.lastX)) * decay;
+        const sdOU = sigmaAnn * Math.sqrt((1 - Math.exp(-2 * theta * tauYears)) / (2 * theta));
+        const sdMR = Math.max(sdOU, sigmaAnn * Math.sqrt(tauYears) * 0.72);
+        const m50 = Math.exp(logMR);
+        const m10 = Math.exp(logMR - 1.2816 * sdMR);
+        const m25 = Math.exp(logMR - 0.6745 * sdMR);
+        const m75 = Math.exp(logMR + 0.6745 * sdMR);
+        const m90 = Math.exp(logMR + 1.2816 * sdMR);
+        const mUp = normalCdf((logMR - Math.log(S0)) / Math.max(1e-6, sdMR));
+
+        models.meanrev.p10.push(m10);
+        models.meanrev.p25.push(m25);
+        models.meanrev.p50.push(m50);
+        models.meanrev.p75.push(m75);
+        models.meanrev.p90.push(m90);
+        models.meanrev.probUp.push(mUp);
+
+        // Ensemble
+        models.ensemble.p10.push((g10 + h10 + m10) / 3);
+        models.ensemble.p25.push((g25 + h25 + m25) / 3);
+        models.ensemble.p50.push((g50 + h50 + m50) / 3);
+        models.ensemble.p75.push((g75 + h75 + m75) / 3);
+        models.ensemble.p90.push((g90 + h90 + m90) / 3);
+        models.ensemble.probUp.push((gUp + hUp + mUp) / 3);
+      }
+
+      return {
+        series,
+        stats,
+        sigmaAnn,
+        muAnn,
+        stepDays,
+        daysArr,
+        datesArr,
+        models
+      };
+    }
+
+    function normalCdf(x) {
+      const t = 1 / (1 + 0.2316419 * Math.abs(x));
+      const d = 0.3989423 * Math.exp(-x * x / 2);
+      const prob = d * t * (0.3193815 + t * (-0.3565638 + t * (1.781478 + t * (-1.821256 + t * 1.330274))));
+      return x > 0 ? 1 - prob : prob;
+    }
+
+    // =========================================================================
+    // 4. Formatting & Rendering
+    // =========================================================================
+    const fmtPrice = (v) => 'NT$' + Math.round(v).toLocaleString('en-US');
+    const fmtPct = (v) => (v >= 0 ? '+' : '') + (v * 100).toFixed(1) + '%';
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.remove('opacity-0');
+      el.classList.add('opacity-100');
+      clearTimeout(el._timer);
+      el._timer = setTimeout(() => {
+        el.classList.remove('opacity-100');
+        el.classList.add('opacity-0');
+      }, 2200);
+    }
+
+    function getModelDisplayName(key) {
+      const map = {
+        ensemble: '三模型綜合平均 (Ensemble)',
+        gbm: '蒙地卡羅模擬 (GBM)',
+        holt: 'Holt 阻尼指數平滑',
+        meanrev: '對數趨勢 + 均值回歸'
+      };
+      return map[key] || key;
+    }
+
+    function renderAll() {
+      const fc = runForecast(180);
+      state.lastForecast = fc;
+      const m = fc.models[state.model];
+      const S0 = fc.stats.lastPrice;
+
+      // Find index closest to state.horizon
+      const endIdx = Math.min(fc.daysArr.length - 1, Math.max(0, Math.round(state.horizon / fc.stepDays) - 1));
+      const actualDays = fc.daysArr[endIdx];
+
+      const p50 = m.p50[endIdx];
+      const p90 = m.p90[endIdx];
+      const p10 = m.p10[endIdx];
+      const probUp = m.probUp[endIdx];
+
+      // Update KPI Cards
+      document.getElementById('kpi-median-label').textContent = `第 ${actualDays} 天預測中位價 (P50)`;
+      document.getElementById('kpi-median-val').textContent = fmtPrice(p50);
+      const chg50 = (p50 - S0) / S0;
+      const kpiMedChg = document.getElementById('kpi-median-chg');
+      kpiMedChg.textContent = `${fmtPct(chg50)} (相對現價 ${fmtPrice(S0)})`;
+      kpiMedChg.className = `text-xs mt-1 font-medium ${chg50 >= 0 ? 'text-rose-400' : 'text-emerald-400'}`;
+
+      document.getElementById('kpi-p90-val').textContent = fmtPrice(p90);
+      document.getElementById('kpi-p90-chg').textContent = `${fmtPct((p90 - S0) / S0)} 樂觀情境`;
+
+      document.getElementById('kpi-p10-val').textContent = fmtPrice(p10);
+      document.getElementById('kpi-p10-chg').textContent = `${fmtPct((p10 - S0) / S0)} 防守下緣`;
+
+      document.getElementById('kpi-vol-val').textContent = `${(fc.sigmaAnn * 100).toFixed(1)}%`;
+      document.getElementById('kpi-prob-up').textContent = `第 ${actualDays} 天高於現價機率：${(probUp * 100).toFixed(0)}%`;
+
+      // Update chart title
+      document.getElementById('chart-title').textContent = `2330.TW 歷史走勢與未來 ${actualDays} 天預測區間 — ${getModelDisplayName(state.model)}`;
+
+      // Render Chart
+      renderChart(fc, m, endIdx);
+
+      // Render Milestone Cards (30, 60, 90, 120, 180)
+      const milestoneDays = [30, 60, 90, 120, 180];
+      const mcContainer = document.getElementById('milestone-cards');
+      mcContainer.innerHTML = milestoneDays.map(d => {
+        const idx = Math.min(fc.daysArr.length - 1, Math.round(d / fc.stepDays) - 1);
+        const med = m.p50[idx];
+        const lo = m.p10[idx];
+        const hi = m.p90[idx];
+        const ret = (med - S0) / S0;
+        const isSelected = Math.abs(d - actualDays) <= 2;
+        return `
+          <div class="rounded-xl p-3 border ${isSelected ? 'bg-sky-500/15 border-sky-400/50' : 'bg-slate-900/70 border-slate-800'}">
+            <div class="flex items-center justify-between text-xs mb-1">
+              <span class="font-semibold text-slate-300">${d} 天後</span>
+              <span class="${ret >= 0 ? 'text-rose-400' : 'text-emerald-400'} font-semibold">${fmtPct(ret)}</span>
+            </div>
+            <div class="text-base font-bold text-white">${fmtPrice(med)}</div>
+            <div class="text-[11px] text-slate-400 mt-1">${Math.round(lo).toLocaleString()} – ${Math.round(hi).toLocaleString()}</div>
+          </div>
+        `;
+      }).join('');
+
+      // Render Table (every 15 days)
+      const tbody = document.getElementById('forecast-table-body');
+      const rows = [];
+      for (let d = 15; d <= 180; d += 15) {
+        const idx = Math.min(fc.daysArr.length - 1, Math.round(d / fc.stepDays) - 1);
+        const med = m.p50[idx];
+        const ret = (med - S0) / S0;
+        const isKey = [30, 60, 90, 120, 180].includes(d);
+        rows.push(`
+          <tr class="${isKey ? 'bg-slate-800/40 font-medium' : ''} hover:bg-slate-800/60 transition">
+            <td class="py-2.5 px-3">${d} 天 ${isKey ? '<span class="ml-1 text-[10px] px-1.5 py-0.5 rounded bg-sky-500/20 text-sky-300">重點</span>' : ''}</td>
+            <td class="py-2.5 px-3 text-slate-300">${fc.datesArr[idx]}</td>
+            <td class="py-2.5 px-3 text-right text-emerald-400">${fmtPrice(m.p10[idx])}</td>
+            <td class="py-2.5 px-3 text-right text-sky-300 font-semibold">${fmtPrice(med)}</td>
+            <td class="py-2.5 px-3 text-right text-rose-400">${fmtPrice(m.p90[idx])}</td>
+            <td class="py-2.5 px-3 text-right ${ret >= 0 ? 'text-rose-400' : 'text-emerald-400'}">${fmtPct(ret)}</td>
+          </tr>
+        `);
+      }
+      tbody.innerHTML = rows.join('');
+    }
+
+    function renderChart(fc, m, endIdx) {
+      const hist = fc.series;
+      const futureDates = fc.datesArr.slice(0, endIdx + 1);
+      const labels = hist.map(d => d[0]).concat(futureDates);
+
+      const histLen = hist.length;
+      const futLen = futureDates.length;
+      const lastPrice = hist[histLen - 1][1];
+
+      const histSeries = hist.map(d => d[1]).concat(new Array(futLen).fill(null));
+      const pad = new Array(histLen - 1).fill(null);
+
+      const p50Series = pad.concat([lastPrice], m.p50.slice(0, endIdx + 1));
+      const p90Series = pad.concat([lastPrice], m.p90.slice(0, endIdx + 1));
+      const p10Series = pad.concat([lastPrice], m.p10.slice(0, endIdx + 1));
+      const p75Series = pad.concat([lastPrice], m.p75.slice(0, endIdx + 1));
+      const p25Series = pad.concat([lastPrice], m.p25.slice(0, endIdx + 1));
+
+      const ctx = document.getElementById('forecastChart').getContext('2d');
+      if (chartInstance) {
+        chartInstance.destroy();
+      }
+
+      chartInstance = new Chart(ctx, {
+        type: 'line',
+        data: {
+          labels,
+          datasets: [
+            {
+              label: '樂觀上緣 (P90)',
+              data: p90Series,
+              borderColor: 'rgba(251, 113, 133, 0.55)',
+              borderWidth: 1.2,
+              borderDash: [4, 4],
+              pointRadius: 0,
+              fill: false,
+              tension: 0.25
+            },
+            {
+              label: '悲觀下緣 (P10)',
+              data: p10Series,
+              borderColor: 'rgba(52, 211, 153, 0.55)',
+              backgroundColor: 'rgba(56, 189, 248, 0.12)',
+              borderWidth: 1.2,
+              borderDash: [4, 4],
+              pointRadius: 0,
+              fill: '-1',
+              tension: 0.25
+            },
+            {
+              label: '核心上緣 (P75)',
+              data: p75Series,
+              borderColor: 'rgba(56, 189, 248, 0.0)',
+              pointRadius: 0,
+              fill: false,
+              tension: 0.25
+            },
+            {
+              label: '核心下緣 (P25)',
+              data: p25Series,
+              borderColor: 'rgba(56, 189, 248, 0.0)',
+              backgroundColor: 'rgba(56, 189, 248, 0.18)',
+              pointRadius: 0,
+              fill: '-1',
+              tension: 0.25
+            },
+            {
+              label: '預測中位數 (P50)',
+              data: p50Series,
+              borderColor: '#38bdf8',
+              borderWidth: 2.5,
+              borderDash: [6, 4],
+              pointRadius: 0,
+              pointHoverRadius: 5,
+              fill: false,
+              tension: 0.25
+            },
+            {
+              label: '歷史收盤價 (2330.TW)',
+              data: histSeries,
+              borderColor: '#f8fafc',
+              borderWidth: 2.2,
+              pointRadius: 0,
+              pointHoverRadius: 5,
+              fill: false,
+              tension: 0.15
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          interaction: {
+            mode: 'index',
+            intersect: false
+          },
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              backgroundColor: 'rgba(15, 23, 42, 0.95)',
+              titleColor: '#f8fafc',
+              bodyColor: '#cbd5e1',
+              borderColor: 'rgba(148, 163, 184, 0.25)',
+              borderWidth: 1,
+              padding: 10,
+              filter: (item) => !item.dataset.label.includes('核心'),
+              callbacks: {
+                label: (ctx) => {
+                  if (ctx.parsed.y === null || ctx.parsed.y === undefined) return null;
+                  return `${ctx.dataset.label}: NT$${Math.round(ctx.parsed.y).toLocaleString('en-US')}`;
+                }
+              }
+            }
+          },
+          scales: {
+            x: {
+              grid: { color: 'rgba(148, 163, 184, 0.08)' },
+              ticks: {
+                color: '#94a3b8',
+                maxTicksLimit: 10,
+                font: { size: 11 }
+              }
+            },
+            y: {
+              grid: { color: 'rgba(148, 163, 184, 0.1)' },
+              ticks: {
+                color: '#94a3b8',
+                font: { size: 11 },
+                callback: (val) => 'NT$' + val.toLocaleString('en-US')
+              }
+            }
+          }
+        }
+      });
+    }
+
+    // =========================================================================
+    // 5. Event Listeners
+    // =========================================================================
+    function switchTab(tab) {
+      state.activeTab = tab;
+      ['chart', 'table', 'code'].forEach(t => {
+        const btn = document.getElementById('tab-' + t);
+        const view = document.getElementById('view-' + t);
+        if (t === tab) {
+          btn.className = 'tab-active px-4 py-2 rounded-lg text-sm transition';
+          view.classList.remove('hidden');
+        } else {
+          btn.className = 'tab-inactive px-4 py-2 rounded-lg text-sm transition';
+          view.classList.add('hidden');
+        }
+      });
+    }
+
+    function updateHorizonUI(days) {
+      state.horizon = days;
+      document.getElementById('slider-horizon').value = days;
+      document.getElementById('label-horizon').textContent = `${days} 天`;
+      document.querySelectorAll('.horizon-btn').forEach(b => {
+        const val = Number(b.getAttribute('data-horizon'));
+        if (val === days) {
+          b.className = 'horizon-btn px-2.5 py-1 rounded-md text-xs font-semibold bg-sky-500 text-slate-950';
+        } else {
+          b.className = 'horizon-btn px-2.5 py-1 rounded-md text-xs font-medium bg-slate-800 text-slate-300 hover:bg-slate-700';
+        }
+      });
+      renderAll();
+    }
+
+    document.getElementById('tab-chart').addEventListener('click', () => switchTab('chart'));
+    document.getElementById('tab-table').addEventListener('click', () => switchTab('table'));
+    document.getElementById('tab-code').addEventListener('click', () => switchTab('code'));
+
+    document.getElementById('slider-horizon').addEventListener('input', (e) => {
+      updateHorizonUI(Number(e.target.value));
+    });
+
+    document.querySelectorAll('.horizon-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        updateHorizonUI(Number(btn.getAttribute('data-horizon')));
+      });
+    });
+
+    document.getElementById('select-model').addEventListener('change', (e) => {
+      state.model = e.target.value;
+      renderAll();
+    });
+
+    document.getElementById('select-lookback').addEventListener('change', (e) => {
+      state.lookback = e.target.value;
+      renderAll();
+    });
+
+    document.getElementById('slider-drift').addEventListener('input', (e) => {
+      const val = Number(e.target.value);
+      state.driftAdjPct = val;
+      document.getElementById('label-drift').textContent = val === 0 ? '0% (歷史基準)' : `${val > 0 ? '+' : ''}${val}%`;
+      renderAll();
+    });
+
+    document.getElementById('slider-vol').addEventListener('input', (e) => {
+      const val = Number(e.target.value);
+      state.volMult = val;
+      document.getElementById('label-vol').textContent = `${val.toFixed(1)}x`;
+      renderAll();
+    });
+
+    document.getElementById('btn-resim').addEventListener('click', () => {
+      state.seed = Math.floor(Math.random() * 90000000) + 10000000;
+      renderAll();
+      showToast('已重新執行 1,000 次蒙地卡羅路徑模擬');
+    });
+
+    document.getElementById('btn-export-csv').addEventListener('click', () => {
+      const fc = state.lastForecast;
+      if (!fc) return;
+      const m = fc.models[state.model];
+      const endIdx = Math.min(fc.daysArr.length - 1, Math.max(0, Math.round(state.horizon / fc.stepDays) - 1));
+      let csv = '\uFEFF預測天數,對應日期,悲觀P10,核心P25,預測中位P50,核心P75,樂觀P90\n';
+      for (let i = 0; i <= endIdx; i++) {
+        csv += `${fc.daysArr[i]},${fc.datesArr[i]},${m.p10[i].toFixed(1)},${m.p25[i].toFixed(1)},${m.p50[i].toFixed(1)},${m.p75[i].toFixed(1)},${m.p90[i].toFixed(1)}\n`;
+      }
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `tsmc_2330_${state.model}_${state.horizon}d_forecast.csv`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast('已匯出預測 CSV 檔案');
+    });
+
+    document.getElementById('btn-copy-code').addEventListener('click', () => {
+      const text = PYTHON_SCRIPT_TEXT;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => showToast('已複製 Python 程式碼')).catch(() => fallbackCopy(text));
+      } else {
+        fallbackCopy(text);
+      }
+    });
+
+    function fallbackCopy(text) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        showToast('已複製 Python 程式碼');
+      } catch (err) {
+        showToast('複製失敗，請手動選取程式碼');
+      }
+      document.body.removeChild(ta);
+    }
+
+    // Initialize
+    document.getElementById('python-code-block').textContent = PYTHON_SCRIPT_TEXT;
+    renderAll();
+  </script>
+</body>
+</html>
